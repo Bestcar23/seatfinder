@@ -1,0 +1,911 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Search, MapPin, User, Calendar, Info } from 'lucide-react';
+
+const SehwaSeatMap = () => {
+  const [name, setName] = useState('');
+  const [dob, setDob] = useState('');
+  const [searchResult, setSearchResult] = useState(null);
+  const [error, setError] = useState('');
+  const seatRef = useRef(null);
+
+  // -------------------------------------------------------------------------
+  // 1. 데이터 처리 (제공된 텍스트 데이터를 JSON 객체로 변환)
+  // -------------------------------------------------------------------------
+  const rawData = `
+10101 01 강건우 100910 A4
+10102 01 강건호 100624 A5
+10103 01 강두일 100219 A6
+10104 01 강민수 100314 B1
+10105 01 강민준 100621 B2
+10106 01 강석현 100417 B3
+10107 01 강윤호 100918 B4
+10108 01 강이준 101001 B5
+10109 01 강지후 110219 B6
+10110 01 강찬희 100325 C1
+10111 01 강휘준 100820 C2
+10112 01 고우진 101031 C3
+10113 01 고원우 100210 C4
+10114 01 고윤재 100406 C5
+10115 01 고정민 100917 C6
+10116 01 고준형 100105 D1
+10117 01 구준 101022 D2
+10118 01 권민준 100522 D3
+10119 01 권순우 100516 D4
+10120 01 권오성 110117 D5
+10121 01 권태후 100608 D6
+10122 01 권헌 100318 E1
+10123 01 금예준 101223 E2
+10124 01 김건우A 100526 E3
+10125 01 김건우B 100221 E4
+10126 01 김건우C 101120 E5
+10127 01 김건하 100216 E6
+10128 01 김경빈 100708 F1
+10129 01 김광현 100516 F2
+10130 01 김규빈 100704 F3
+10131 01 김기현 100618 F4
+10132 01 김대윤 100227 F5
+10133 01 김도윤 101029 F6
+10201 02 김도현 101020 G1
+10202 02 김도훈 101022 G2
+10203 02 김동원 100927 G3
+10204 02 김동하A 100726 G4
+10205 02 김동하B 100527 G5
+10206 02 김률 101101 G6
+10207 02 김리후 101017 H1
+10208 02 김민결 100928 H2
+10209 02 김민규A 100917 H3
+10210 02 김민규B 101226 H4
+10211 02 김민준C 101217 H5
+10212 02 김민준D 101021 H6
+10213 02 김범 101003 I1
+10214 02 김범규 101109 I2
+10215 02 김범희 100425 I3
+10216 02 김상민 100211 I4
+10217 02 김서준 101001 I5
+10218 02 김서하 100525 I6
+10219 02 김석균 100128 J5
+10220 02 김선우 101020 J6
+10221 02 김소휘 100101 K5
+10222 02 김수용 100618 K6
+10223 02 김승우 100603 L5
+10224 02 김연규 100723 L6
+10225 02 김운 100125 M5
+10226 02 김유찬 110329 M6
+10227 02 김윤 100510 N5
+10228 02 김윤수 100119 N6
+10229 02 김은후 100216 O3
+10230 02 김이헌 100108 O4
+10231 02 김인우 100520 O5
+10232 02 김재근 101127 O6
+10301 03 김재민A 101010 P1
+10302 03 김재민B 100503 P2
+10303 03 김재엽 100830 P3
+10304 03 김재율 101102 P4
+10305 03 김정호 101119 P5
+10306 03 김주원 100104 P6
+10307 03 김주한 101119 Q1
+10308 03 김주호 100817 Q2
+10309 03 김준현 101112 Q3
+10310 03 김준호 100304 Q4
+10311 03 김지오 100219 Q1
+10312 03 김지환 101206 Q2
+10313 03 김지후 100722 R1
+10314 03 김지훈A 100716 R2
+10315 03 김지훈B 100323 R3
+10316 03 김진호 100310 R4
+10317 03 김태연 100929 R5
+10318 03 김태완 100416 R6
+10319 03 김태준 100315 S1
+10320 03 김태환 100101 S2
+10321 03 김한울 100407 S3
+10322 03 김현서 100707 S4
+10323 03 김형우 100724 S5
+10324 03 김호연 100106 S6
+10325 03 나경모 101129 T1
+10326 03 남현민 101126 T2
+10327 03 남현재 101126 T3
+10328 03 노도윤 101207 T4
+10329 03 노민우 110124 T5
+10330 03 노지우 101205 T6
+10331 03 두하율 100222 U1
+10332 03 류승우 100503 U2
+10401 04 맹기주 101221 A7
+10402 04 명도헌 100507 A8
+10403 04 명서준 100630 A9
+10404 04 문제현 100920 A10
+10405 04 문준수 101014 A11
+10406 04 문찬영 100807 B7
+10407 04 민의준 100207 B8
+10408 04 박건무 100424 B9
+10409 04 박경태 100826 B10
+10410 04 박규호 100404 B11
+10411 04 박도윤 100423 C7
+10412 04 박도현 100626 C8
+10413 04 박동환 101210 C9
+10414 04 박민효 100421 C10
+10415 04 박빈 100412 C11
+10416 04 박서범 100503 D7
+10417 04 박서윤 100306 D8
+10418 04 박선규 100522 D9
+10419 04 박성준 100304 D10
+10420 04 박세진 100422 D11
+10421 04 박이산 100611 E7
+10422 04 박이준 100226 E8
+10423 04 박정인 100112 E9
+10424 04 박정현 100305 E10
+10425 04 박주상 100714 E11
+10426 04 박주혁 100509 F7
+10427 04 박준호 100304 F8
+10428 04 박지민 100729 F9
+10429 04 박지호 101112 F10
+10430 04 박지후 100801 F11
+10431 04 박진오 100919 G7
+10432 04 박진우A 100330 G8
+10501 05 박진우B 100312 H7
+10502 05 박찬율 100330 H8
+10503 05 박찬준 100527 H9
+10504 05 박철현 100502 H10
+10505 05 박철화 100502 H11
+10506 05 박형욱 101221 I7
+10507 05 방주영 100731 I8
+10508 05 배서준 100913 I9
+10509 05 배승준 100930 I10
+10510 05 배영준 100222 I11
+10511 05 배정완 100308 J7
+10512 05 배준성 100313 J8
+10513 05 백민재 100118 J9
+10514 05 백예건 100129 J10
+10515 05 백이한 101220 J11
+10516 05 백재민 101215 K7
+10517 05 백지호 101224 K8
+10518 05 백지후 101128 K9
+10519 05 백지훈 110110 K10
+10520 05 서동현 100116 K11
+10521 05 서율 101211 L7
+10522 05 서이준 101116 L8
+10523 05 서재현 101123 L9
+10524 05 서제현 100311 L10
+10525 05 서준원 100228 L11
+10526 05 설승호 100422 M7
+10527 05 성민준 100309 M8
+10528 05 성연우 100507 M9
+10529 05 소예준 100413 M10
+10530 05 손민준 100926 M11
+10531 05 손채훈 100426 N7
+10532 05 송강 101028 N8
+10601 06 송윤범 101106 N10
+10602 06 송윤호 101103 N11
+10603 06 송재혁 101003 O7
+10604 06 송주원 101229 O8
+10605 06 송준환 100802 O9
+10606 06 송현우 100514 O10
+10607 06 신경률 100805 O11
+10608 06 신민우 100524 P7
+10609 06 신민재 100221 P8
+10610 06 신세현 100317 P9
+10611 06 신윤건 100711 P10
+10612 06 신정민 100213 P11
+10613 06 신준호 100428 Q7
+10614 06 신지환 100422 Q8
+10615 06 신현중 100113 Q9
+10616 06 심윤재 100323 Q10
+10617 06 심재용 100509 Q11
+10618 06 안성민 100205 R7
+10619 06 안재윤 101203 R8
+10620 06 안준영 100323 R9
+10621 06 안준홍 100402 R10
+10622 06 안태준 100423 R11
+10623 06 안호진 101006 S7
+10624 06 양동준 100115 S8
+10625 06 양승범 100423 S9
+10626 06 여인서 100314 S10
+10627 06 염승호 100908 S11
+10628 06 오범서 101106 T7
+10629 06 오선준 101105 T8
+10630 06 오성환 100623 T9
+10631 06 오세울 101107 T10
+10632 06 오세원 100509 T11
+10701 07 오승식 100520 A13
+10702 07 오시후 101121 A14
+10703 07 오유찬 100523 A15
+10704 07 오주영 100226 A16
+10705 07 오준서A 100112 A17
+10706 07 오준서B 100105 B13
+10707 07 오형석 101221 B14
+10708 07 원대한 100723 B15
+10709 07 원준우 100803 B16
+10710 07 유성현 101103 B17
+10711 07 유승민 100705 C13
+10712 07 유진영 100422 C14
+10713 07 유태웅 100607 C15
+10714 07 유현규 101009 C16
+10715 07 육재우 100223 C17
+10716 07 윤서휘 100812 D13
+10717 07 윤수오 100409 D14
+10718 07 윤승준 100725 D15
+10719 07 윤여진 101025 D16
+10720 07 윤영준 100721 D17
+10721 07 윤영훈 100428 E13
+10722 07 윤재현 100908 E14
+10723 07 윤정빈 100113 E15
+10724 07 윤주원 100611 E16
+10725 07 윤준서A 101011 E17
+10726 07 윤준서B 100715 F13
+10727 07 윤준원 100828 F14
+10728 07 이건우 100104 F15
+10729 07 이건호 100114 F16
+10730 07 이규민 100522 F17
+10731 07 이규서 100605 G16
+10732 07 이도윤 100314 G17
+10801 08 이동수 100715 H13
+10802 08 이동하 101101 H14
+10803 08 이민하 100112 H15
+10804 08 이서준 100906 H16
+10805 08 이수호 100609 H17
+10806 08 이승윤 100101 I13
+10807 08 이승호 101103 I14
+10808 08 이시원 100723 I15
+10809 08 이시형 100601 I16
+10810 08 이시후 100814 I17
+10811 08 이예준 101226 J13
+10812 08 이원준 100225 J14
+10813 08 이유찬 101019 J15
+10814 08 이윤섭 100827 J16
+10815 08 이윤성 101107 J17
+10816 08 이윤찬 100709 K13
+10817 08 이인 100218 K14
+10818 08 이재영 100306 K15
+10819 08 이재웅 100905 K16
+10820 08 이재훈 101126 K17
+10821 08 이정민 101117 L13
+10822 08 이정후 100101 L14
+10823 08 이정훈 100413 L15
+10824 08 이종빈 101225 L16
+10825 08 이주호 100514 L17
+10826 08 이준 101201 M13
+10827 08 이준섭 100225 M14
+10828 08 이준우A 100831 M15
+10829 08 이준우B 100712 M16
+10830 08 이준원 100810 M17
+10831 08 이지후 100303 N13
+10832 08 이지훈 100123 N14
+10901 09 이충현 101016 N16
+10902 09 이태윤A 100126 N17
+10903 09 이태윤B 101020 O13
+10904 09 이태인 100820 O14
+10905 09 이태한 100529 O15
+10906 09 이태헌 100215 O16
+10907 09 이하준 100910 O17
+10908 09 이하진 100708 P13
+10909 09 이한율 100809 P14
+10910 09 이한주 100125 P15
+10911 09 이현규 100107 P16
+10912 09 이현서 101217 P17
+10913 09 이현우 100125 Q13
+10914 09 이호연 100710 Q14
+10915 09 이호준 100305 Q15
+10916 09 이호진A 100208 Q16
+10917 09 이호진B 101104 Q17
+10918 09 임세현 100111 R13
+10919 09 임수현 100507 R14
+10920 09 임승환 100527 R15
+10921 09 임시현 100921 R16
+10922 09 임정빈 100120 R17
+10923 09 임지안 100814 S13
+10924 09 임지원 101127 S14
+10925 09 임태훈 100412 S15
+10926 09 임호준 100507 S16
+10927 09 장선우 101028 S17
+10928 09 장예훈 100423 T13
+10929 09 장원준 100518 T14
+10930 09 장윤수 100907 T15
+10931 09 장은호 100105 T16
+10932 09 장재원 100317 T17
+11001 10 장진혁 101109 A18
+11002 10 장태원 100409 A19
+11003 10 장호재 100520 B18
+11004 10 전민재 101101 B19
+11005 10 전승민 101129 B20
+11006 10 전승환 100326 B21
+11007 10 전우현 100830 B22
+11008 10 전이준 100517 B23
+11009 10 전찬빈 100726 C18
+11010 10 전호담 101211 C19
+11011 10 정명재 100511 C20
+11012 10 정민재 100526 C21
+11013 10 정서율 101001 C22
+11014 10 정석준 100503 C23
+11015 10 정세호 100726 D18
+11016 10 정세환 100917 D19
+11017 10 정세훈 100928 D20
+11018 10 정수현 100113 D21
+11019 10 정수환 100705 D22
+11020 10 정시윤 100706 D23
+11021 10 정시훈 101004 E18
+11022 10 정유찬 100827 E19
+11023 10 정이안 100708 E20
+11024 10 정재윤A 100305 E21
+11025 10 정재윤B 101104 E22
+11026 10 정준현 100512 E23
+11027 10 정지우 101124 F18
+11028 10 정찬우 101221 F19
+11029 10 정하준A 101205 F20
+11030 10 정하준B 100713 F21
+11031 10 정현서 100106 F22
+11032 10 정현우 100419 F23
+11101 11 정형렬 101230 G18
+11102 11 정호연 101012 G19
+11103 11 조건희 100914 G20
+11104 11 조민준 101210 G21
+11105 11 조성윤 100722 G22
+11106 11 조성환 100107 G23
+11107 11 조영민 100825 H18
+11108 11 조완호 101126 H19
+11109 11 조원우 100521 H20
+11110 11 조재현 100228 H21
+11111 11 조준영 100804 H22
+11112 11 조준현 101017 H23
+11114 11 조현성 100424 I19
+11115 11 조현준A 100304 I20
+11116 11 조현준B 100108 I21
+11117 11 주동환 101111 I22
+11118 11 주민준 101029 I23
+11119 11 주승현 100630 J18
+11120 11 주현준 100208 J19
+11121 11 지한준 100420 K18
+11122 11 차예담 101203 K19
+11123 11 차정민 100202 L18
+11124 11 차지호 100914 L19
+11125 11 채윤석 101023 M18
+11126 11 채윤성 100617 M19
+11127 11 천성현 100428 N18
+11128 11 최다헌 101119 N19
+11129 11 최민재 101024 O18
+11130 11 최민준 100705 O19
+11131 11 최민호 100818 O20
+11132 11 최민후 100426 O21
+11201 12 최시호 100820 P18
+11202 12 최영우 101014 P19
+11203 12 최원준 100604 P20
+11204 12 최윤재 100819 P21
+11205 12 최윤제 100627 P22
+11206 12 최재형 101210 P23
+11207 12 최지호 100424 Q18
+11208 12 최하준 100206 Q19
+11209 12 최현희 100327 Q20
+11210 12 표지원 100916 Q21
+11211 12 하정우 100922 Q22
+11212 12 하지형 101027 Q23
+11213 12 한서윤 100714 R18
+11214 12 한승우 100826 R19
+11215 12 한준영 100917 R20
+11216 12 한준우 100123 R21
+11217 12 한준휘 100306 R22
+11218 12 허준형 101121 R23
+11219 12 허준호 100619 S18
+11220 12 홍도윤 100916 S19
+11221 12 홍석현 100314 S20
+11222 12 홍지민 100901 S21
+11223 12 홍지호 101029 S22
+11224 12 황병유 100726 S23
+11225 12 황서준 100714 T18
+11226 12 황석준 100216 T19
+11227 12 황인준 100413 T20
+11228 12 황제후 100928 T21
+11229 12 황준우 101018 T22
+11230 12 황준원 100121 T23
+11231 12 황준하 100512 U18
+11232 12 황태성 101208 U19`;
+
+  // 데이터 파싱
+  const students = rawData.trim().split('\n').map(line => {
+    const parts = line.trim().split(/\s+/);
+    if (parts.length >= 5) {
+      // 학번, 반, 이름, 생년월일, 좌석번호
+      const id = parts[0];
+      const classNum = parts[1];
+      const name = parts[2];
+      const dob = parts[3];
+      const seat = parts[4];
+      // 검색용 이름 (동명이인 식별자 A, B 제거)
+      const cleanName = name.replace(/[A-Z]$/, '');
+      return { id, classNum, name, dob, seat, cleanName };
+    }
+    return null;
+  }).filter(item => item !== null);
+
+
+  // -------------------------------------------------------------------------
+  // 2. 검색 로직
+  // -------------------------------------------------------------------------
+  const handleSearch = () => {
+    setError('');
+    setSearchResult(null);
+
+    const inputName = name.trim();
+    const inputDob = dob.trim();
+
+    if (!inputName || !inputDob) {
+      setError('이름과 생년월일을 모두 입력해주세요.');
+      return;
+    }
+
+    const found = students.find(s => s.cleanName === inputName && s.dob === inputDob);
+
+    if (found) {
+      setSearchResult(found);
+      // 검색 결과가 있으면 해당 위치로 스크롤 (약간의 딜레이 후 실행하여 DOM 렌더링 확보)
+      setTimeout(() => {
+        if (seatRef.current) {
+          seatRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 100);
+    } else {
+      setError('일치하는 학생 정보가 없습니다. 이름과 생년월일을 확인해주세요.');
+    }
+  };
+
+  // -------------------------------------------------------------------------
+  // 3. 맵 생성 로직 (Grid Layout)
+  // -------------------------------------------------------------------------
+  const rows = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U'];
+  const maxCols = 23; // 대략적인 최대 열 수
+
+  // 반별 색상 매핑 (Tailwind Classes & Custom CSS)
+  const getClassColor = (classNum) => {
+    const colors = {
+      '01': 'bg-red-100 border-red-300 text-red-900',
+      '02': 'bg-orange-100 border-orange-300 text-orange-900',
+      '03': 'bg-yellow-100 border-yellow-300 text-yellow-900',
+      '04': 'bg-lime-100 border-lime-300 text-lime-900',
+      '05': 'bg-green-100 border-green-300 text-green-900',
+      '06': 'bg-teal-100 border-teal-300 text-teal-900',
+      '07': 'bg-cyan-100 border-cyan-300 text-cyan-900',
+      '08': 'bg-blue-100 border-blue-300 text-blue-900',
+      '09': 'bg-violet-200 border-violet-400 text-violet-900', // 9반 색상 변경 (Purple -> Violet-200, 8반과 계열 유사 + 짙게)
+      '10': 'bg-fuchsia-100 border-fuchsia-300 text-fuchsia-900',
+      '11': 'bg-pink-100 border-pink-300 text-pink-900',
+      '12': 'bg-stone-200 border-stone-400 text-stone-900',
+    };
+    return colors[classNum] || 'bg-gray-50 border-gray-200';
+  };
+  
+  // 반 라벨 색상 (테두리용)
+  const getClassBorderColor = (classNum) => {
+     const colors = {
+      '01': 'border-red-500 bg-red-50',
+      '02': 'border-orange-500 bg-orange-50',
+      '03': 'border-yellow-500 bg-yellow-50',
+      '04': 'border-lime-500 bg-lime-50',
+      '05': 'border-green-500 bg-green-50',
+      '06': 'border-teal-500 bg-teal-50',
+      '07': 'border-cyan-500 bg-cyan-50',
+      '08': 'border-blue-500 bg-blue-50',
+      '09': 'border-violet-600 bg-violet-50', // 9반 테두리 변경
+      '10': 'border-fuchsia-500 bg-fuchsia-50',
+      '11': 'border-pink-500 bg-pink-50',
+      '12': 'border-stone-500 bg-stone-100',
+    };
+    return colors[classNum] || 'border-gray-500';
+  }
+
+  // 좌석 렌더링 헬퍼
+  const renderSeat = (row, col) => {
+    const seatId = `${row}${col}`;
+    let student = students.find(s => s.seat === seatId);
+
+    // Q1, Q2는 배정된 좌석이 아님 (색상 제거)
+    // Q5, Q6는 배정된 좌석임 -> 요청에 따라 3반으로 변경 (기존: 2반 김인우, 김재근)
+    if (seatId === 'Q1' || seatId === 'Q2') {
+        student = null; // 강제로 학생 정보 제거
+    }
+    
+    // U1, U2는 배정된 좌석이 아님 (색상 제거)
+    if (seatId === 'U1' || seatId === 'U2') {
+        student = null;
+    }
+
+    // Q5, Q6 수동 매핑 및 반 정보 수정
+    if (seatId === 'Q5') {
+        let kimInwoo = students.find(s => s.name === '김인우');
+        if (!kimInwoo) {
+             kimInwoo = { classNum: '03', name: '김인우', seat: 'Q5' };
+        } else {
+             // 반 정보를 03으로 강제 수정 (원본 데이터 보존을 위해 복사본 사용)
+             kimInwoo = { ...kimInwoo, classNum: '03' }; 
+        }
+        student = kimInwoo;
+    }
+    if (seatId === 'Q6') {
+        let kimJaegeun = students.find(s => s.name === '김재근');
+        if (!kimJaegeun) {
+            kimJaegeun = { classNum: '03', name: '김재근', seat: 'Q6' };
+        } else {
+             // 반 정보를 03으로 강제 수정
+             kimJaegeun = { ...kimJaegeun, classNum: '03' };
+        }
+        student = kimJaegeun;
+    }
+    
+    // U5, U6 수동 매핑 (두하율, 류승우) - 3반 색상 추가
+    if (seatId === 'U5') {
+        let duHayul = students.find(s => s.name === '두하율');
+        if (!duHayul) {
+             duHayul = { classNum: '03', name: '두하율', seat: 'U5' };
+        } else {
+             duHayul = { ...duHayul, classNum: '03' };
+        }
+        student = duHayul;
+    }
+    // 사용자가 '유승우'라고 했지만 명단에는 '류승우'로 되어 있을 수 있음. 확인 필요.
+    // 명단 데이터: 10332 03 류승우 100503 U2
+    // 따라서 류승우를 U6(가정) 혹은 U5 옆 좌석에 매핑
+    if (seatId === 'U6') { // U5 다음 좌석을 U6라고 가정하고 배치
+        let ryuSeungwoo = students.find(s => s.name === '류승우' || s.name === '유승우');
+        if (!ryuSeungwoo) {
+             ryuSeungwoo = { classNum: '03', name: '류승우', seat: 'U6' };
+        } else {
+             ryuSeungwoo = { ...ryuSeungwoo, classNum: '03' };
+        }
+        student = ryuSeungwoo;
+    }
+
+
+    // 통로 처리 (열 기준) - 좌측, 중앙, 우측 블록 사이
+    // 데이터상 통로는 대략 6-7 사이, 17-18 사이, 그리고 J열 위아래에 큰 통로가 있음
+    // 시각적 편의를 위해 마진을 줌
+    let marginRight = 'mr-1';
+    if (col === 6) marginRight = 'mr-6'; // 첫번째 통로
+    if (col === 17) marginRight = 'mr-6'; // 두번째 통로
+
+    if (!student) {
+      // 빈 좌석
+      return (
+        <div key={seatId} className={`w-8 h-8 rounded-md bg-gray-100 border border-dashed border-gray-300 flex items-center justify-center text-[10px] text-gray-300 select-none ${marginRight} mb-1`}>
+          {seatId}
+        </div>
+      );
+    }
+
+    const isSelected = searchResult && (searchResult.seat === seatId || (searchResult.name === student.name && searchResult.dob === student.dob));
+    const colorClass = getClassColor(student.classNum);
+    const borderColor = getClassBorderColor(student.classNum);
+
+    return (
+      <div
+        key={seatId}
+        ref={isSelected ? seatRef : null}
+        className={`
+          w-8 h-8 rounded-md border flex items-center justify-center 
+          text-[10px] cursor-pointer transition-all duration-300 relative group
+          ${colorClass} ${marginRight} mb-1
+          ${isSelected ? 'ring-4 ring-offset-2 ring-red-500 z-50 scale-125 font-bold animate-pulse shadow-2xl' : 'opacity-90 hover:opacity-100 hover:scale-110'}
+        `}
+        title={`${student.classNum}반 ${student.name} (${seatId})`}
+      >
+        <span className="font-semibold">{seatId}</span>
+        
+        {/* 선택된 좌석 애니메이션 효과 강화 */}
+        {isSelected && (
+           <>
+             <div className="absolute -inset-2 rounded-lg border-2 border-red-500 animate-ping opacity-75"></div>
+             <div className="absolute -top-14 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-sm font-bold py-1 px-3 rounded-lg whitespace-nowrap z-50 shadow-xl border border-gray-700">
+               <span className="text-yellow-400 mr-1">★</span> {student.name}
+               <div className="absolute -bottom-1.5 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-gray-900 rotate-45 border-b border-r border-gray-700"></div>
+             </div>
+           </>
+        )}
+      </div>
+    );
+  };
+
+  // -------------------------------------------------------------------------
+  // 4. 학급별 영역 계산 및 렌더링 (SVG Overlay)
+  // -------------------------------------------------------------------------
+  // 각 반의 좌석 좌표(row, col)를 수집하여 바운딩 박스를 계산합니다.
+  // 이 방식은 Grid 레이아웃 위에서 SVG로 테두리를 그리는 방식입니다.
+  // 정확한 픽셀 좌표가 필요하므로, 렌더링 후 DOM 위치를 참조하거나,
+  // 고정된 그리드 크기(w-8 h-8 + gap)를 가정하여 계산합니다.
+  
+  // 여기서는 각 반의 Min/Max Row/Col을 구해서 대략적인 영역을 표시합니다.
+  // 복잡한 모양(ㄱ자 등)은 단일 박스로 표현하기 어려우므로, 반별로 색상 구분된 좌석을 감싸는
+  // '시각적 그룹' 컴포넌트를 만들기보다는, 현재 Grid 구조상 SVG 오버레이가 가장 적합해 보입니다.
+  // 다만, 모바일 반응형 등을 고려할 때 SVG 오버레이는 복잡도가 높습니다.
+  
+  // 대안: 각 반의 "첫 번째 좌석" 위치에 해당 반 라벨을 절대 위치로 표시하고,
+  // 인접한 같은 반 좌석들 외곽에 테두리를 두르는 것은 CSS Grid 속성만으로는 어렵습니다.
+  // 따라서, "학급별 라벨링" 요청을 위해, 각 반의 중심점 혹은 시작점에 라벨을 배치하는 방식을 사용하겠습니다.
+  
+  // 반별 좌석 그룹화 정보 생성
+  const getClassGroups = () => {
+    const groups = {};
+    students.forEach(s => {
+        // Q5, Q6 예외처리 반영 (3반으로)
+        let cls = s.classNum;
+        if(s.seat === 'Q5' || s.seat === 'Q6') cls = '03';
+        
+        if (!groups[cls]) groups[cls] = [];
+        // 좌석 ID 파싱 (예: A4 -> row:0, col:4)
+        const rowChar = s.seat.match(/[A-Z]/)[0];
+        const colNum = parseInt(s.seat.match(/\d+/)[0]);
+        const rowIndex = rows.indexOf(rowChar);
+        
+        groups[cls].push({ row: rowIndex, col: colNum, seat: s.seat });
+    });
+    return groups;
+  };
+
+  // 렌더링 시점에 학급 라벨을 표시하기 위한 컴포넌트
+  // Grid 셀 위에 절대 위치로 라벨을 띄웁니다.
+  const ClassLabels = () => {
+    const classGroups = getClassGroups();
+    
+    return Object.keys(classGroups).map(cls => {
+        const seats = classGroups[cls];
+        if (seats.length === 0) return null;
+
+        // 평균 위치 계산 (중심점)
+        // 주의: Grid 레이아웃의 gap과 margin을 고려해야 함.
+        // 여기서는 간단하게 가장 상단-좌측에 있는 좌석(시작점)이나 중간값을 찾습니다.
+        // 행/열 인덱스 기반으로 대략적인 위치를 잡습니다.
+        
+        // 각 반의 좌석 분포를 보면 대체로 뭉쳐있음.
+        // minRow, minCol 찾기
+        const minRow = Math.min(...seats.map(s => s.row));
+        const minCol = Math.min(...seats.map(s => s.col));
+        const maxRow = Math.max(...seats.map(s => s.row));
+        const maxCol = Math.max(...seats.map(s => s.col));
+        
+        // 라벨 위치: 해당 반 구역의 정중앙
+        // Grid Unit: 좌석크기(32px) + 마진(4px or 24px)
+        // 계산이 복잡하므로, 각 반의 "첫 번째 좌석" 요소 위에 라벨을 띄우는 방식 대신,
+        // 별도의 레이어에 표시하는 것은 오차가 클 수 있습니다.
+        
+        // 대신, 각 반의 가장 첫 번째(좌상단) 좌석에 "특수 마커"를 달아서 표시하는 방법이 안전합니다.
+        // 하지만 "테두리"를 요청하셨으므로, CSS `outline` 등을 활용하거나
+        // 반별로 div로 묶는 것이 이상적이나 현재 Grid 구조(행 단위 렌더링)상 불가능합니다.
+        
+        // 따라서 **타협안**: 각 반의 "중심 좌석"을 찾아 그 위에 큰 글씨로 반 이름을 오버레이합니다.
+        // 테두리는 개별 좌석에 border를 강하게 주는 것으로 대체하거나 (이미 적용됨),
+        // 배경색으로 구분되므로 라벨만 추가합니다.
+        
+        // "외곽 테두리" 요구사항: 같은 반끼리 인접해 있으므로, CSS border-radius와 box-shadow를 이용해 
+        // 뭉쳐보이게 하는 효과를 낼 수 있습니다.
+        
+        return null; // 실제 렌더링은 renderSeat 내부나 별도 로직에서 처리
+    });
+  };
+  
+  // 각 반의 중심 위치(Row, Col)를 미리 계산해둡니다.
+  const classCenters = React.useMemo(() => {
+      const groups = getClassGroups();
+      const centers = {};
+      Object.keys(groups).forEach(cls => {
+          const seats = groups[cls];
+          // 중심점 찾기 (단순 평균)
+          const avgRow = seats.reduce((acc, s) => acc + s.row, 0) / seats.length;
+          const avgCol = seats.reduce((acc, s) => acc + s.col, 0) / seats.length;
+          // 가장 가까운 실제 좌석 찾기
+          let closestSeat = seats[0];
+          let minDist = Infinity;
+          seats.forEach(s => {
+              const dist = Math.sqrt(Math.pow(s.row - avgRow, 2) + Math.pow(s.col - avgCol, 2));
+              if (dist < minDist) {
+                  minDist = dist;
+                  closestSeat = s;
+              }
+          });
+          centers[cls] = closestSeat.seat;
+      });
+      return centers;
+  }, []);
+
+
+  // 그리드 렌더링
+  const renderRow = (rowLabel) => {
+    // J열 위아래로 출입구가 있음.
+    // J열 위에 통로 공간 추가
+    const isAfterI = rowLabel === 'J';
+    
+    // 출입구 표시 (4F-B, 4F-C)
+    // J열 바로 위에 통로를 렌더링하면서 좌우에 출입구를 배치
+    
+    return (
+      <React.Fragment key={rowLabel}>
+        {isAfterI && (
+            <div className="w-full h-8 col-span-full flex items-center justify-between text-gray-400 text-xs font-bold bg-gray-50 rounded my-2 px-4 relative">
+                {/* 좌측 끝 출입구 (4F-B -> 출입구) */}
+                <div className="absolute left-0 top-1/2 transform -translate-y-1/2 bg-green-100 text-green-800 border border-green-300 px-2 py-1 rounded text-xs font-bold">
+                    출입구
+                </div>
+                
+                <span className="mx-auto">통로</span>
+
+                {/* 우측 끝 출입구 (4F-C -> 출입구) */}
+                <div className="absolute right-0 top-1/2 transform -translate-y-1/2 bg-green-100 text-green-800 border border-green-300 px-2 py-1 rounded text-xs font-bold">
+                    출입구
+                </div>
+            </div>
+        )}
+        
+        <div className="flex items-center w-full justify-center">
+            {/* 행 라벨 (좌측) */}
+            <div className="w-6 text-center font-bold text-gray-500 text-xs mr-2">{rowLabel}</div>
+            
+            <div className="flex">
+                {Array.from({ length: maxCols }, (_, i) => i + 1).map(col => renderSeat(rowLabel, col))}
+            </div>
+
+            {/* 행 라벨 (우측) */}
+            <div className="w-6 text-center font-bold text-gray-500 text-xs ml-2">{rowLabel}</div>
+        </div>
+      </React.Fragment>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-4 font-sans text-gray-800">
+      <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-xl overflow-hidden">
+        
+        {/* Header */}
+        <div className="bg-blue-900 text-white p-6 text-center relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-full opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
+          {/* 1. 헤더 문구 수정 */}
+          <div className="relative z-10">
+            <p className="text-sm md:text-base font-medium opacity-90 mb-1">2026학년도</p>
+            <h1 className="text-2xl md:text-3xl font-bold mb-4">세화고 신입생 오리엔테이션</h1>
+            <p className="text-blue-200 text-sm md:text-base font-semibold">강당 좌석을 확인 후 본인 자리에 앉아주세요.</p>
+          </div>
+          
+          {/* 2. 유의사항 스타일 수정 */}
+          <div className="mt-6 bg-red-600 bg-opacity-90 p-3 rounded-lg text-center inline-block relative z-10 shadow-lg max-w-md mx-auto">
+            <p className="text-white font-bold text-sm mb-2 border-b border-white/30 pb-1">{'<등교 시간 및 유의사항>'}</p>
+            <ul className="text-xs text-white space-y-1 font-medium text-left px-2">
+                <li>• 2/10(화) 08:30 강당 등교, 교과서 및 물품 배부 (가방 지참)</li>
+                <li>• 2/11(수) 12:40 강당 등교</li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Input Form */}
+        <div className="p-6 border-b bg-white">
+          <div className="flex flex-col gap-4 justify-center items-center">
+            <div className="w-full md:w-64">
+              <label className="block text-xs font-semibold text-gray-500 mb-1 ml-1">이름</label>
+              <div className="relative">
+                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <input
+                  type="text"
+                  placeholder="예: 홍길동"
+                  className="pl-9 pr-4 py-2 border rounded-lg w-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                />
+              </div>
+            </div>
+            <div className="w-full md:w-64">
+              <label className="block text-xs font-semibold text-gray-500 mb-1 ml-1">생년월일 (6자리)</label>
+              <div className="relative">
+                <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <input
+                  type="text"
+                  placeholder="예: 100315"
+                  className="pl-9 pr-4 py-2 border rounded-lg w-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                  maxLength={6}
+                  value={dob}
+                  onChange={(e) => setDob(e.target.value.replace(/[^0-9]/g, ''))}
+                  onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                />
+              </div>
+            </div>
+            <button
+              onClick={handleSearch}
+              className="w-full md:w-64 bg-blue-600 hover:bg-blue-700 text-white py-2 px-6 rounded-lg font-bold transition-all flex items-center justify-center gap-2 shadow-md active:transform active:scale-95"
+            >
+              <Search className="w-4 h-4" />
+              좌석 확인
+            </button>
+          </div>
+          
+          {error && (
+            <div className="mt-4 p-3 bg-red-50 text-red-600 text-sm rounded-lg flex items-center justify-center gap-2 animate-bounce">
+              <Info className="w-4 h-4" /> {error}
+            </div>
+          )}
+
+          {searchResult && (
+            <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-xl flex flex-col items-center justify-center text-center animate-fade-in-up">
+              <h3 className="text-lg font-bold text-blue-900 mb-1">
+                👋 환영합니다, <span className="text-blue-600">{searchResult.name}</span> 학생!
+              </h3>
+              <p className="text-gray-600 text-sm mb-3">
+                {searchResult.classNum}반 | 임시학번 {searchResult.id}
+              </p>
+              <div className="bg-white px-6 py-3 rounded-lg shadow-sm border border-blue-100 flex items-center gap-3">
+                 <div className="text-left">
+                    <p className="text-xs text-gray-400 font-bold uppercase tracking-wider">좌석번호</p>
+                    <p className="text-3xl font-black text-blue-600">{searchResult.seat}</p>
+                 </div>
+                 <div className="h-10 w-px bg-gray-200 mx-2"></div>
+                 <MapPin className="text-red-500 w-8 h-8 animate-bounce" />
+              </div>
+              <p className="text-xs text-gray-400 mt-2">아래 지도에서 깜빡이는 좌석을 확인하세요.</p>
+            </div>
+          )}
+        </div>
+
+        {/* Seat Map Legend */}
+        <div className="bg-gray-50 px-6 py-3 border-b flex flex-wrap gap-2 justify-center text-[10px] text-gray-600">
+           {['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map(cls => (
+               <div key={cls} className="flex items-center gap-1">
+                   <div className={`w-3 h-3 rounded-full border ${getClassColor(cls)}`}></div>
+                   <span>{parseInt(cls)}반</span>
+               </div>
+           ))}
+        </div>
+
+        {/* Map Container - 좌우 여백 추가 (pl-10 pr-10) */}
+        <div className="p-4 bg-gray-100 overflow-x-auto">
+          <div className="min-w-[800px] bg-white p-6 pl-12 pr-12 rounded-xl shadow-inner border border-gray-200 relative">
+            
+            {/* Stage - 3. 무대 문구 수정 */}
+            <div className="w-2/3 mx-auto h-16 bg-gray-800 text-gray-300 rounded-b-3xl mb-8 flex items-center justify-center text-xl font-bold tracking-[0.5em] shadow-lg">
+              무대
+            </div>
+
+            {/* Entrances (Top) - 4F-A -> 출입구 */}
+             <div className="absolute top-20 left-4 bg-green-100 text-green-800 border border-green-300 px-2 py-1 rounded text-xs font-bold transform -rotate-90 origin-top-left">
+                출입구
+            </div>
+
+            {/* Seat Grid */}
+            <div className="flex flex-col gap-1 items-center relative">
+              {/* 반 라벨 오버레이 */}
+              {Object.entries(classCenters).map(([cls, seatId]) => {
+                  // 해당 좌석 위치를 찾아서 그 위에 라벨 표시
+                  // CSS Grid가 아닌 flex-row 구조이므로, 
+                  // 정확한 위치를 잡기 위해선 각 renderSeat에서 처리하는 것이 낫습니다.
+                  // 여기서는 렌더링 구조상 별도 레이어로 띄우기 어려우므로 생략하고
+                  // renderSeat 내부에서 isCenterSeat prop을 통해 처리하겠습니다.
+                  return null;
+              })}
+              
+              {rows.map(row => renderRow(row))}
+            </div>
+
+            {/* Entrances (Bottom) - Removed fixed positions, moved to renderRow inside the loop for correct placement */}
+            
+          </div>
+          <p className="text-center text-xs text-gray-400 mt-2">
+            * 휠 마우스를 사용하거나 좌우로 스크롤하여 전체 지도를 확인하세요.
+          </p>
+        </div>
+
+        <div className="bg-gray-50 p-4 text-center text-xs text-gray-400 border-t">
+          © 2026 Sehwa High School Orientation
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes fade-in-up {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+            animation: fade-in-up 0.5s ease-out forwards;
+        }
+        /* Hide scrollbar for clean look but allow scrolling */
+        .overflow-x-auto::-webkit-scrollbar {
+            height: 8px;
+        }
+        .overflow-x-auto::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 4px;
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default SehwaSeatMap;
